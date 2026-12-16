@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import type { ToolDefinition, ToolContext } from '../types.js';
 import { toMcpError } from '../types.js';
+import type { DriveFile } from '../../clients/drive/drive-types.js';
 
 const inputSchema = z.object({
   folder_path: z.string().default('/mydrive').describe('Drive folder to search in'),
@@ -20,20 +21,31 @@ export const spreadsheetListTool: ToolDefinition<typeof inputSchema> = {
   inputSchema,
   async handler(input: z.infer<typeof inputSchema>, ctx: ToolContext) {
     try {
-      const result = await ctx.driveClient.listFiles({
-        folder_path: input.folder_path,
-        limit: input.limit,
-        offset: input.offset,
-        sort_by: 'name',
-        sort_direction: 'ASC',
-        file_type: 'file',
-        pattern: '*.osheet',
-      });
+      // Some DSM versions ignore the file type and glob filters. Filter locally
+      // and paginate the matching spreadsheets, rather than the unfiltered rows.
+      const spreadsheets: DriveFile[] = [];
+      let rawOffset = 0;
+      for (;;) {
+        const page = await ctx.driveClient.listFiles({
+          folder_path: input.folder_path,
+          limit: 1000,
+          offset: rawOffset,
+          sort_by: 'name',
+          sort_direction: 'ASC',
+          file_type: 'all',
+        });
+        spreadsheets.push(
+          ...page.files.filter((f) => f.type === 'file' && f.extension.toLowerCase() === 'osheet'),
+        );
+        rawOffset += page.files.length;
+        if (page.files.length === 0 || rawOffset >= page.total) break;
+      }
 
       return {
-        total: result.total,
-        files: result.files.map((f) => ({
-          file_id: f.id,
+        total: spreadsheets.length,
+        files: spreadsheets.slice(input.offset, input.offset + input.limit).map((f) => ({
+          file_id: f.spreadsheet_id ?? null,
+          drive_file_id: f.id,
           name: f.name,
           path: f.path,
           modified: f.modified,

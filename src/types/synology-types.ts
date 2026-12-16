@@ -17,6 +17,8 @@ export interface SynologyResponse<T> {
 export interface SynoDriveFile {
   /** Internal file/folder ID (numeric string) */
   file_id: string;
+  /** Native Office document identifier, distinct from the numeric Drive ID. */
+  properties?: { object_id?: string };
   /** Display name (basename only) */
   name: string;
   /** Path relative to the user team folder root, e.g. "/Reports/Q1.xlsx" */

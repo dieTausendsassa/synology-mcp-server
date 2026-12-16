@@ -7,6 +7,8 @@
 /** Normalized Drive file entry for MCP consumers */
 export interface DriveFile {
   id: string;
+  /** Identifier accepted by the Spreadsheet API for native .osheet files. */
+  spreadsheet_id?: string;
   name: string;
   path: string;
   type: 'file' | 'dir';

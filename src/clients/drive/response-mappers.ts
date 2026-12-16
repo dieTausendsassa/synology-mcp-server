@@ -19,6 +19,9 @@ export function normalizeFile(f: SynoDriveFile): DriveFile {
 
   return {
     id: f.file_id,
+    ...(f.type === 'file' && ext.toLowerCase() === 'osheet' && f.permanent_link
+      ? { spreadsheet_id: f.permanent_link }
+      : {}),
     name: f.name,
     // Surface the user-friendly full virtual path (e.g. /mydrive/...) when present
     path: f.display_path ?? f.path,
