@@ -5,9 +5,9 @@
 
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
 import { allHandlers } from '../../mocks/synology-handlers.js';
 import { createTestContext } from '../../mocks/test-client-factory.js';
+import { createFakeDrive, moveFixtures } from '../../mocks/drive-files-fake.js';
 import { deleteFileTool } from '../../../src/tools/drive/delete-file.js';
 import type {
   McpConfirmationRequiredResponse,
@@ -32,20 +32,20 @@ describe('drive_delete_file handler', () => {
   });
 
   it('deletes file when confirm=true', async () => {
+    const fake = createFakeDrive(moveFixtures());
+    server.use(...fake.handlers);
     const ctx = createTestContext();
     const result = (await deleteFileTool.handler(
       { path: '/mydrive/report.osheet', permanent: false, confirm: true },
       ctx,
-    )) as { success: boolean };
+    )) as { success: boolean; completed: boolean };
     expect(result.success).toBe(true);
+    expect(result.completed).toBe(true);
+    expect(fake.entries.has('/mydrive/report.osheet')).toBe(false);
   });
 
   it('returns McpErrorResponse when file not found', async () => {
-    server.use(
-      http.post('http://nas.local:5000/webapi/entry.cgi', () =>
-        HttpResponse.json({ success: false, error: { code: 408 } }),
-      ),
-    );
+    server.use(...createFakeDrive(moveFixtures()).handlers);
     const ctx = createTestContext();
     const result = (await deleteFileTool.handler(
       { path: '/mydrive/missing.txt', permanent: true, confirm: true },

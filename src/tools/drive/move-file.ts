@@ -8,8 +8,16 @@ import type { ToolDefinition, ToolContext } from '../types.js';
 import { toMcpError, confirmRequiredResponse } from '../types.js';
 
 const inputSchema = z.object({
-  path: z.string().describe('Source file/folder path or ID'),
-  dest_folder_path: z.string().describe('Destination folder path'),
+  path: z
+    .string()
+    .describe(
+      "Source file/folder: Drive path (e.g. '/mydrive/report.osheet') or numeric Drive file ID",
+    ),
+  dest_folder_path: z
+    .string()
+    .describe(
+      "Destination folder: Drive path (e.g. '/team-folders/sales/reports') or numeric Drive folder ID",
+    ),
   new_name: z.string().optional().describe('New name after move (optional rename)'),
   conflict_action: z.enum(['version', 'autorename', 'skip']).default('autorename'),
   confirm: z
@@ -22,7 +30,9 @@ const inputSchema = z.object({
 export const moveFileTool: ToolDefinition<typeof inputSchema> = {
   name: 'drive_move_file',
   description:
-    'Move or rename a file/folder in Synology Drive. Set confirm=true to execute; omit or set false for a dry-run check.',
+    "Move or rename a file/folder in Synology Drive with Drive's native move (Office documents keep their spreadsheet ID). " +
+    'Waits for the background move and returns new_path, file_id and permanent_link. ' +
+    'Set confirm=true to execute; omit or set false for a dry-run check.',
   inputSchema,
   async handler(input: z.infer<typeof inputSchema>, ctx: ToolContext) {
     // Confirmation guard must be first

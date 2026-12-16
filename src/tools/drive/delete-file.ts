@@ -8,7 +8,7 @@ import type { ToolDefinition, ToolContext } from '../types.js';
 import { toMcpError, confirmRequiredResponse } from '../types.js';
 
 const inputSchema = z.object({
-  path: z.string().describe('File or folder path or ID to delete'),
+  path: z.string().describe('File or folder to delete: Drive path or numeric Drive file ID'),
   permanent: z
     .boolean()
     .describe('If true, permanently delete. If false, move to Synology Drive trash.')
@@ -20,7 +20,9 @@ const inputSchema = z.object({
 export const deleteFileTool: ToolDefinition<typeof inputSchema> = {
   name: 'drive_delete_file',
   description:
-    'Delete a file or folder in Synology Drive (moves to trash by default). Set confirm=true to execute.',
+    'Delete a file or folder in Synology Drive (moves to the recycle bin by default). ' +
+    'Waits until it is gone and reports completed; refuses Drive roots (/mydrive, a team folder itself). ' +
+    'Set confirm=true to execute.',
   inputSchema,
   async handler(input: z.infer<typeof inputSchema>, ctx: ToolContext) {
     // Confirmation guard must be first

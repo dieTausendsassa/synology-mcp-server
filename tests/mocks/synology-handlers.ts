@@ -300,18 +300,17 @@ function handlePost(request: Request): Response {
     if (method === 'upload') {
       return ok({ file_id: 'new-file-001', path: '/mydrive/uploads/test.txt', name: 'test.txt' });
     }
-    if (method === 'create_folder') {
-      return ok({ id: 'dir-new', path: '/mydrive/projects/new-folder' });
+    if (method === 'create') {
+      // Real creates read path/type from the form body (see drive-files-fake.ts).
+      return ok({ ...FOLDER_FIXTURE, file_id: 'dir-new', name: 'new-folder', display_path: '/mydrive/projects/new-folder' });
     }
     if (method === 'move') {
-      const path = url.searchParams.get('path');
-      if (path === '/mydrive/notfound') return synoError(408);
-      return ok({ path: '/mydrive/dest/report.osheet' });
+      // Real moves read files/to_parent_folder from the form body and run as tasks (see drive-files-fake.ts).
+      return ok({ async_task_id: 'task-1' });
     }
     if (method === 'delete') {
-      const path = url.searchParams.get('path');
-      if (path === '/mydrive/notfound') return synoError(408);
-      return ok({});
+      // Real deletes read files/permanent from the form body and run as tasks (see drive-files-fake.ts).
+      return ok({ async_task_id: 'task-1' });
     }
     if (method === 'add_label') return ok({});
   }

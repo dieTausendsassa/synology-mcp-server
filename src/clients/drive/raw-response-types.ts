@@ -26,7 +26,14 @@ export interface SynoDriveFolderResponse {
 
 /** Raw response for move */
 export interface SynoDriveMoveResponse {
-  path: string;
+  /** Drive runs moves as background tasks and answers with the task's ID. */
+  async_task_id?: string;
+  path?: string;
+}
+
+/** Raw response of Files methods that run as background tasks (delete) */
+export interface SynoDriveTaskResponse {
+  async_task_id?: string;
 }
 
 /** Raw response for sharing link creation */

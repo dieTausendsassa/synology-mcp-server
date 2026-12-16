@@ -57,13 +57,40 @@ export interface DriveFolderResult {
   success: boolean;
   folder_id: string;
   folder_path: string;
+  /** True when a folder of that name already existed and was returned instead of created. */
+  already_existed?: boolean;
+}
+
+/** Result of a delete */
+export interface DriveDeleteResult {
+  /** True once the item was gone from its path (Drive deletes run as background tasks). */
+  success: boolean;
+  completed: boolean;
+  path: string;
+  file_id: string;
+  permanent: boolean;
+  async_task_id?: string;
+  message?: string;
 }
 
 /** Result of a move or rename operation */
 export interface DriveMoveResult {
   dry_run: boolean;
   success: boolean;
-  new_path: string;
+  /** Full Drive path after the move; null when it could not be confirmed. */
+  new_path: string | null;
+  /** True once the file was found at its destination (Drive moves run as background tasks). */
+  completed?: boolean;
+  /** True when nothing was moved because the name already exists and conflict_action is "skip". */
+  skipped?: boolean;
+  /** Drive file ID after the move (it can change when a file moves between My Drive and a team folder). */
+  file_id?: string;
+  /** Native Office ID (spreadsheet ID); unchanged by a move. */
+  permanent_link?: string;
+  /** Drive's background task ID for the move. */
+  async_task_id?: string;
+  /** What happened when the result needs a word of explanation. */
+  message?: string;
 }
 
 /** Label definition as returned by list_labels */

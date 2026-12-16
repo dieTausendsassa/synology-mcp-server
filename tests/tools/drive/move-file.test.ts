@@ -5,9 +5,9 @@
 
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { setupServer } from 'msw/node';
-import { http, HttpResponse } from 'msw';
 import { allHandlers } from '../../mocks/synology-handlers.js';
 import { createTestContext } from '../../mocks/test-client-factory.js';
+import { createFakeDrive, moveFixtures } from '../../mocks/drive-files-fake.js';
 import { moveFileTool } from '../../../src/tools/drive/move-file.js';
 import type {
   McpConfirmationRequiredResponse,
@@ -37,31 +37,29 @@ describe('drive_move_file handler', () => {
   });
 
   it('moves file when confirm=true', async () => {
+    const fake = createFakeDrive(moveFixtures());
+    server.use(...fake.handlers);
     const ctx = createTestContext();
     const result = (await moveFileTool.handler(
       {
         path: '/mydrive/report.osheet',
-        dest_folder_path: '/mydrive/dest',
+        dest_folder_path: '/team-folders/sales/reports',
         conflict_action: 'autorename',
         confirm: true,
       },
       ctx,
-    )) as { success: boolean; new_path: string; dry_run: boolean };
+    )) as { success: boolean; new_path: string; dry_run: boolean; permanent_link: string };
     expect(result.success).toBe(true);
     expect(result.dry_run).toBe(false);
-    expect(result.new_path).toBe('/mydrive/dest/report.osheet');
+    expect(result.new_path).toBe('/team-folders/sales/reports/report.osheet');
+    expect(result.permanent_link).toBe('office-doc-001');
   });
 
   it('returns McpErrorResponse when source not found', async () => {
-    server.use(
-      http.post('http://nas.local:5000/webapi/entry.cgi', () =>
-        HttpResponse.json({ success: false, error: { code: 408 } }),
-      ),
-    );
     const ctx = createTestContext();
     const result = (await moveFileTool.handler(
       {
-        path: '/mydrive/missing.txt',
+        path: '/mydrive/notfound',
         dest_folder_path: '/mydrive/dest',
         conflict_action: 'autorename',
         confirm: true,

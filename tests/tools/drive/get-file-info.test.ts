@@ -7,6 +7,7 @@ import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { allHandlers } from '../../mocks/synology-handlers.js';
 import { createTestContext } from '../../mocks/test-client-factory.js';
+import { createFakeDrive, moveFixtures } from '../../mocks/drive-files-fake.js';
 import { getFileInfoTool } from '../../../src/tools/drive/get-file-info.js';
 import type { McpErrorResponse } from '../../../src/types/mcp-types.js';
 
@@ -32,6 +33,16 @@ describe('drive_get_file_info handler', () => {
     const result = (await getFileInfoTool.handler(
       { path: '/mydrive/notfound' },
       ctx,
+    )) as McpErrorResponse;
+    expect(result.error).toBe(true);
+    expect(result.code).toBe('NOT_FOUND');
+  });
+
+  it('returns NOT_FOUND for Drive code 1003 (DSM 7.3 missing path)', async () => {
+    server.use(...createFakeDrive(moveFixtures()).handlers);
+    const result = (await getFileInfoTool.handler(
+      { path: '/mydrive/gone.txt' },
+      createTestContext(),
     )) as McpErrorResponse;
     expect(result.error).toBe(true);
     expect(result.code).toBe('NOT_FOUND');

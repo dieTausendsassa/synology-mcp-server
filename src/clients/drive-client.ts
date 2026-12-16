@@ -21,6 +21,7 @@ import type {
   DriveDownloadResult,
   DriveFolderResult,
   DriveMoveResult,
+  DriveDeleteResult,
   DriveLabel,
   DriveSharingLinkResult,
 } from './drive/drive-types.js';
@@ -34,6 +35,7 @@ export type {
   DriveDownloadResult,
   DriveFolderResult,
   DriveMoveResult,
+  DriveDeleteResult,
   DriveLabel,
   DriveSharingLinkResult,
 } from './drive/drive-types.js';
@@ -115,7 +117,7 @@ export class DriveClient extends BaseClient {
   }
 
   /** Delete a file or folder (trash or permanent). */
-  delete(opts: { path: string; permanent: boolean }): Promise<{ success: boolean }> {
+  delete(opts: folderOps.DeleteOpts): Promise<DriveDeleteResult> {
     return folderOps.deleteFile(this.request.bind(this), opts);
   }
 

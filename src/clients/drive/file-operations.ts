@@ -6,6 +6,7 @@
 
 import { sanitizePath } from '../../utils/path-guard.js';
 import { normalizeFile, normalizeFileInfo } from './response-mappers.js';
+import { toDriveNotFound } from './drive-errors.js';
 import type { RequestOptions } from '../base-client.js';
 import type { SynoDriveFile, SynoDriveListResponse } from '../../types/synology-types.js';
 import type { DriveFile, DriveFileInfo, DriveFileList } from './drive-types.js';
@@ -56,17 +57,25 @@ export async function listFiles(request: RequestFn, opts: ListFilesOpts): Promis
 
 /** Get detailed metadata for a single file or folder. */
 export async function getFileInfo(request: RequestFn, filePath: string): Promise<DriveFileInfo> {
-  // DSM 7.3.2 returns full metadata by default; no `additional` param required.
-  const raw = await request<SynoDriveFile>({
-    endpoint: '/webapi/entry.cgi',
-    params: {
-      api: 'SYNO.SynologyDrive.Files',
-      version: 2,
-      method: 'get',
-      path: sanitizePath(filePath),
-    },
-  });
-  return normalizeFileInfo(raw);
+  const t = filePath.trim();
+  // A bare numeric ID becomes Drive's `id:<n>` reference.
+  const ref = /^\d+$/.test(t) ? `id:${t}` : sanitizePath(t);
+  try {
+    // DSM 7.3.2 returns full metadata by default; no `additional` param required.
+    const raw = await request<SynoDriveFile>({
+      endpoint: '/webapi/entry.cgi',
+      params: {
+        api: 'SYNO.SynologyDrive.Files',
+        version: 2,
+        method: 'get',
+        path: ref,
+      },
+    });
+    return normalizeFileInfo(raw);
+  } catch (err) {
+    // Drive answers a missing path with code 1003; report it as NOT_FOUND.
+    throw toDriveNotFound(err, filePath);
+  }
 }
 
 /** Search for files by keyword. Output shape matches listFiles. */
