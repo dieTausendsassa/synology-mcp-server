@@ -37,6 +37,8 @@ export function setMailplusAvailable(value: boolean): void {
 
 const FILE_FIXTURE = {
   file_id: 'file-001',
+  properties: { object_id: '1026_storage-object.sh' },
+  permanent_link: 'office-doc-001',
   name: 'report.osheet',
   path: '/report.osheet',
   display_path: '/mydrive/report.osheet',

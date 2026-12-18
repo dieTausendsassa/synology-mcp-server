@@ -29,7 +29,10 @@ interface CacheFile {
 }
 
 export class DuplicateNameError extends Error {
-  constructor(public readonly name: string, public readonly candidates: SpreadsheetIdEntry[]) {
+  constructor(
+    public readonly name: string,
+    public readonly candidates: SpreadsheetIdEntry[],
+  ) {
     super(
       `Multiple spreadsheets registered with name "${name}". Provide "path" to disambiguate. Candidates: ${candidates
         .map((e) => e.path ?? '(no path)')
@@ -54,18 +57,21 @@ export class SpreadsheetIdCache {
 
   constructor(filePath?: string) {
     this.filePath =
-      filePath ?? process.env['SYNO_SS_ID_CACHE_PATH'] ?? path.resolve(process.cwd(), 'data', 'spreadsheet-ids.json');
+      filePath ??
+      process.env['SYNO_SS_ID_CACHE_PATH'] ??
+      path.resolve(process.cwd(), 'data', 'spreadsheet-ids.json');
   }
 
   /** Resolve a spreadsheet name (with optional path disambiguator) to its alphanumeric ID. */
   async resolveByName(name: string, drivePath?: string): Promise<string> {
     const data = await this.load();
     const matches = data.entries.filter((e) => e.name === name);
-    if (matches.length === 0) {
+    const [first] = matches;
+    if (first === undefined) {
       throw new NameNotFoundError(name);
     }
     if (matches.length === 1) {
-      return matches[0]!.spreadsheetId;
+      return first.spreadsheetId;
     }
     if (drivePath !== undefined) {
       const exact = matches.find((e) => e.path === drivePath);
